@@ -176,6 +176,7 @@ describe('validatePlan', () => {
     ['height as text', { fields: [{ type: 'signature', page: 1, position: { x: 1, y: 1, width: 10, height: '5' } }] }, /width must be 1-50/],
     ['required not boolean', { fields: [{ type: 'signature', page: 1, preset: 'signature_footer', required: 'yes' }] }, /required must be true or false/],
     ['bad locale', { locale: 'FR' }, /locale must be one of/],
+    ['retired locale', { locale: 'zh-hans' }, /locale must be one of en, fr$/],
     ['envelope name too long', { envelope_name: 'x'.repeat(256) }, /longer than 255/],
     ['empty envelope name', { envelope_name: '  ' }, /envelope_name must be non-empty/],
     ['name too long', { name: 'x'.repeat(256) }, /name is longer than 255/],

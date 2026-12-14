@@ -36,7 +36,7 @@ export const PRESETS = [
   'signature_footer',
   'date_after_signature',
 ];
-export const LOCALES = ['en', 'fr', 'zh-hans'];
+export const LOCALES = ['en', 'fr'];
 export const BASE64_MAX_BYTES = 3 * 1024 * 1024;
 export const MAX_TEXT_LENGTH = 255;
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;

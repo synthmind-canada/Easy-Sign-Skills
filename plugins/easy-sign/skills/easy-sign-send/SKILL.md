@@ -5,7 +5,7 @@ license: MIT
 compatibility: Works in Claude Code and Codex. Requires Node.js 20 or later and network access to www.easy-sign.ca.
 metadata:
   author: Easy Sign
-  version: "1.2.0"
+  version: "1.2.1"
 ---
 
 # Send PDFs for signature with Easy Sign
@@ -82,7 +82,7 @@ Row keys:
 | `file` or `url` | one of them | `file`: a local PDF up to 3 MB, path relative to the plan. `url`: a public `https://` link to a PDF up to 20 MB (no redirects). Up to 15 pages. |
 | `fields` | yes | At least one field. See below. |
 | `envelope_name` | recommended | How the envelope is named in the user's dashboard. |
-| `locale` | no | Language of the email and signing page: `en` (default), `fr` or `zh-hans`. |
+| `locale` | no | Language of the email and signing page: `en` (default) or `fr`. |
 | `file_name` | no | File name the signer sees. Defaults to the file's own name. |
 
 Each field has a `type`, a `page` (starting at 1) and either a `preset` or a `position`.
