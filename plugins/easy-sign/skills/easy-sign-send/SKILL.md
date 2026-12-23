@@ -1,6 +1,6 @@
 ---
 name: easy-sign-send
-description: Send PDFs for electronic signature with Easy Sign. Use when the user asks to send a PDF to someone to sign, to request or collect an e-signature by email, or to send each person in a list their own document to sign. Not for one PDF that several people sign together (use the Easy Sign web app). Requires an Easy Sign Pro API key in EASY_SIGN_API_KEY.
+description: Send PDFs for electronic signature with Easy Sign. Use when the user asks to send a PDF to someone to sign, to request or collect an e-signature by email, or to send each person in a list their own document to sign. Not for one PDF that several people sign together (use the Easy Sign web app). Requires an Easy Sign Pro API key that can email people in EASY_SIGN_API_KEY.
 license: MIT
 compatibility: Works in Claude Code and Codex. Requires Node.js 20 or later and network access to www.easy-sign.ca.
 metadata:
