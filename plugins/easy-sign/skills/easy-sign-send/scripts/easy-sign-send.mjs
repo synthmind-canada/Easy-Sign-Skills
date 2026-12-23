@@ -53,6 +53,8 @@ export const ACCOUNT_ERROR_CODES = [
   'KEY_REVOKED',
   'KEY_EXPIRED',
   'PRO_REQUIRED',
+  'ACCOUNT_DISABLED',
+  'PERMISSION_DENIED',
   'QUOTA_EXCEEDED',
   'STORAGE_EXCEEDED',
 ];
@@ -484,7 +486,7 @@ async function postOnce({ baseUrl, apiKey, idempotencyKey, body, fetchImpl }) {
  * 把一次尝试的结果分成三类。
  * - sent：201，信封已建、邮件已发（或回放了先前那次）
  * - retry：用同一个键再试一次是安全的。uncertain = 这一次可能已经在服务端发出了邮件
- *   （连上之后的网络错误 / 读不出的 201 / 409 / 5xx）；429、401 DATABASE_ERROR 与
+ *   （连上之后的网络错误 / 读不出的 201 / 409 / 5xx）；429、DATABASE_ERROR（503，旧服务端是 401）与
  *   503 IDEMPOTENCY_UNAVAILABLE 出在建信封、发信之前，不算；连不上的那一次也不算
  * - fail：服务端在建信封、发信之前拒绝了这个请求（EMAIL_FAILED 例外：它在回滚之后返回），
  *   或者这一行在本次运行里一次都没连上（NETWORK_UNAVAILABLE：这台电脑 / 沙箱到不了 Easy Sign，重试只是空等）
@@ -510,9 +512,9 @@ export function classifyAttempt(attempt, attemptNumber, { connectedBefore = fals
   if (attempt.status === 429) {
     return { outcome: 'retry', uncertain: false, code: 'RATE_LIMITED', delaySeconds: retryAfterSeconds(attempt, 60), reason: 'rate limited' };
   }
-  // 去重闸暂时不可用：服务端在建信封、发信之前返回，说明里写明「nothing was sent」（去重行可能已经
-  // 写进去，之后同一个键会答 409，那一支照旧算「可能已发出」）。只认 503 + 这个码，别的 5xx 照旧算「可能已发出」
-  if (attempt.status === 503 && code === 'IDEMPOTENCY_UNAVAILABLE') {
+  // 验 key 时查不成、去重闸暂时不可用：服务端都在建信封、发信之前返回（后者的去重行可能已经
+  // 写进去，之后同一个键会答 409，那一支照旧算「可能已发出」）。只认 503 + 这两个码，别的 5xx 照旧算「可能已发出」
+  if (attempt.status === 503 && (code === 'DATABASE_ERROR' || code === 'IDEMPOTENCY_UNAVAILABLE')) {
     return { outcome: 'retry', uncertain: false, code, delaySeconds: retryAfterSeconds(attempt, backoffSeconds(attemptNumber)), reason: 'temporary server error' };
   }
   // 这个接口的 409 只有一种含义：同一个键的上一次请求还没结束，而它可能已经发出了邮件。
@@ -520,6 +522,7 @@ export function classifyAttempt(attempt, attemptNumber, { connectedBefore = fals
   if (attempt.status === 409) {
     return { outcome: 'retry', uncertain: true, delaySeconds: backoffSeconds(attemptNumber), reason: 'the first try is still running' };
   }
+  // 旧服务端（2026-12 之前）把同一种故障答成 401
   if (attempt.status === 401 && code === 'DATABASE_ERROR') {
     return { outcome: 'retry', uncertain: false, code, delaySeconds: backoffSeconds(attemptNumber), reason: 'temporary server error' };
   }

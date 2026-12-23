@@ -376,6 +376,9 @@ describe('classifyAttempt', () => {
     ['409 in progress', r(409, { error: { code: 'IDEMPOTENCY_IN_PROGRESS' } }), 'retry', true],
     ['409 unreadable', r(409, null), 'retry', true],
     ['401 database error', r(401, { error: { code: 'DATABASE_ERROR' } }), 'retry', false],
+    // 验 key 时查不成：2026-12 起回 503，之前是 401。两个都在碰业务之前；别的状态带着这个码不作数
+    ['503 database error', r(503, { error: { code: 'DATABASE_ERROR' } }, 5), 'retry', false],
+    ['500 database error', r(500, { error: { code: 'DATABASE_ERROR' } }), 'retry', true],
     ['500', r(500, { error: { code: 'INTERNAL_ERROR' } }), 'retry', true],
     ['502 html', r(502, null), 'retry', true],
     // 503 只有带着去重闸的码才是「什么都没写」；同一个状态码别的样子照旧可能已发出
@@ -388,6 +391,8 @@ describe('classifyAttempt', () => {
     ['500 EMAIL_FAILED', r(500, { error: { code: 'EMAIL_FAILED' } }), 'fail'],
     ['401 bad key', r(401, { error: { code: 'INVALID_API_KEY' } }), 'fail'],
     ['403 pro', r(403, { error: { code: 'PRO_REQUIRED' } }), 'fail'],
+    ['403 key that can only prepare drafts', r(403, { error: { code: 'PERMISSION_DENIED' } }), 'fail'],
+    ['403 account disabled', r(403, { error: { code: 'ACCOUNT_DISABLED' } }), 'fail'],
     ['400', r(400, { error: { code: 'INVALID_EMAIL', message: 'bad' } }), 'fail'],
     ['413 from the platform', r(413, null), 'fail'],
   ];
@@ -935,6 +940,40 @@ describe('runSend: Easy Sign cannot be reached', () => {
         assert.equal(fake.calls.length, 0);
       }
     });
+  });
+});
+
+describe('runSend: refusals before anything happened', () => {
+  const refused = (status, code, message, headers) => response(status, { success: false, error: { code, message } }, headers);
+
+  // 与这一行内容无关：要说「去处理 key 或账号」，不能叫用户去改计划
+  for (const [code, message] of [
+    ['PERMISSION_DENIED', 'This API key can only prepare drafts.'],
+    ['ACCOUNT_DISABLED', 'This account is disabled'],
+    ['PRO_REQUIRED', 'Pro plan required'],
+  ]) {
+    test(`403 ${code} stops at once and points at the key or the account, not the row`, async () => {
+      const plan = writePlan({ rows: [row(), row({ email: 'sam@example.com' })] });
+      const fake = fakeFetch([refused(403, code, message)]);
+      const { code: exit, text } = await send(plan, fake.impl);
+      assert.equal(exit, 1);
+      assert.equal(fake.calls.length, 1);
+      assert.match(text, new RegExp(`not sent \\(${code}: `));
+      assert.match(text, /This is about the API key or the Easy Sign account, not this row/);
+      assert.equal(text.includes('Fix this row'), false);
+    });
+  }
+
+  test('503 DATABASE_ERROR waits Retry-After and, if it never clears, is "busy, not sent"', async () => {
+    const plan = writePlan({ rows: [row()] });
+    const sleeps = [];
+    const fake = fakeFetch([refused(503, 'DATABASE_ERROR', 'Database error while validating API key', { 'retry-after': '5' })]);
+    const { code, text } = await send(plan, fake.impl, { sleepImpl: async (ms) => sleeps.push(ms) });
+    assert.equal(code, 1);
+    assert.deepEqual(sleeps, Array(MAX_ATTEMPTS - 1).fill(5000));
+    assert.match(text, /not sent \(DATABASE_ERROR: Easy Sign was busy/);
+    assert.match(text, /Nothing was sent for this row/);
+    assert.equal(readResults(plan).rows[0].status, 'failed');
   });
 });
 

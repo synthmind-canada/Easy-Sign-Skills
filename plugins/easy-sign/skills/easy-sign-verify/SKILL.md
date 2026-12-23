@@ -5,7 +5,7 @@ license: MIT
 compatibility: Works in Claude Code and Codex. Requires Node.js 20 or later and network access to www.easy-sign.ca.
 metadata:
   author: Easy Sign
-  version: "1.2.1"
+  version: "1.2.2"
 ---
 
 # Verify a document signed with Easy Sign

@@ -18,8 +18,10 @@ row any other way.
 | `another send or resolve of this plan holds` the lock | Wait for the other run to finish. Delete the `.lock` file only after the user confirms that no send of this plan is running anywhere. |
 | `cannot be read` (a `.sent.json` file) | Do not delete it. Show the user the file and the error. |
 | `PRO_REQUIRED`, `QUOTA_EXCEEDED` | The API needs an active Easy Sign Pro plan. |
+| `PERMISSION_DENIED` | This key can only prepare drafts, and this skill sends right away. Ask the user to create a key with "Email people without me" turned on (Settings > API Keys) and use that one here. |
+| `ACCOUNT_DISABLED` | The account that owns the key is disabled. Stop, and tell the user to contact Easy Sign at https://www.easy-sign.ca/contact-support. |
 | `KEY_REVOKED`, `KEY_EXPIRED` | The key no longer works. Keys are also revoked automatically when Pro ends: ask the user to check their plan, then create a new key. |
-| `INVALID_API_KEY` | Check that `EASY_SIGN_API_KEY` holds the whole key. If the same key worked earlier today, Easy Sign may have had a short outage: try once more in a few minutes before asking for a new key. |
+| `INVALID_API_KEY` | Check that `EASY_SIGN_API_KEY` holds the whole key. |
 | `SAME_EMAIL` | The signer's email is the user's own account email; the API cannot send to it. |
 | `DOCUMENT_TOO_MANY_PAGES`, `DOCUMENT_TOO_LARGE`, `INVALID_PDF`, `INVALID_FIELD_POSITION` | Fix that row (every page number must exist in the PDF; a `url` must be served as a PDF), then check, ask, and send again. |
 | `DOCUMENT_URL_FAILED`, `INVALID_URL` | The link must lead straight to the PDF: https, no redirects, answering within 10 seconds. If the file is under 3 MB, download it and use `file` instead. |
